@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'gaomolefe016@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isSignedIn() && request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isSafeOptionalHttpUrl(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (val == '' || val.matches('^https?://.+'));
+    }
+
+    // Validation Blueprint synced verbatim with firebase-blueprint.json
+    function isValidCatalogueTrack(data) {
+      return data.keys().hasAll([
+          'title', 'artist', 'genre', 'releaseYear', 'album', 'format',
+          'audioUrl', 'linkUrl', 'source', 'albumArtUrl', 'duration',
+          'playable', 'isPublic', 'origin', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'artist', 'genre', 'releaseYear', 'album', 'format',
+          'audioUrl', 'linkUrl', 'source', 'albumArtUrl', 'duration',
+          'playable', 'isPublic', 'origin', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 90
+        && data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 60
+        && data.releaseYear is string && data.releaseYear.size() <= 4 && data.releaseYear.matches('^(|(19[5-9]|20[0-3])[0-9])$')
+        && data.album is string && data.album.size() <= 90
+        && data.format is string && data.format.size() >= 1 && data.format.size() <= 24
+        && isSafeOptionalHttpUrl(data.audioUrl, 2048)
+        && isSafeOptionalHttpUrl(data.linkUrl, 2048)
+        && (data.audioUrl.size() > 0 || data.linkUrl.size() > 0)
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 120
+        && isSafeOptionalHttpUrl(data.albumArtUrl, 2048)
+        && data.duration is string && data.duration.size() <= 32
+        && data.playable is bool
+        && (data.playable == false || data.audioUrl.size() > 0)
+        && data.isPublic is bool
+        && data.origin in ['admin_extracted', 'csv', 'stream']
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 && data.createdByUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Shared Public Music Catalogue (No PII)
+    match /catalogueTracks/{trackId} {
+      allow get: if isValidId(trackId) && (
+        existing().isPublic == true || isAdmin()
+      );
+
+      allow list: if resource.data.isPublic == true || isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(trackId)
+        && isValidCatalogueTrack(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(trackId)
+        && isValidCatalogueTrack(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          // Action: Refresh / update extracted metadata or playable stream URL
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'artist', 'genre', 'releaseYear', 'album', 'format',
+            'audioUrl', 'linkUrl', 'source', 'albumArtUrl', 'duration',
+            'playable', 'isPublic', 'origin', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(trackId)
+        && isAdmin();
+    }
+
+    // Admin UID Allowlist (Read by self or admin; immutable from client SDK)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

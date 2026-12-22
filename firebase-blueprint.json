@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "CatalogueTrack": {
+      "title": "CatalogueTrack",
+      "description": "Public shared music release extracted or imported by an admin for in-app streaming across all devices. Contains no PII.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Track or release title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "artist": {
+          "type": "string",
+          "description": "Artist or creator name.",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "genre": {
+          "type": "string",
+          "description": "Normalized music genre label.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "releaseYear": {
+          "type": "string",
+          "description": "Four-digit release year or empty string.",
+          "maxLength": 4,
+          "pattern": "^(|(19[5-9]|20[0-3])[0-9])$"
+        },
+        "album": {
+          "type": "string",
+          "description": "Album, EP, or feed collection name.",
+          "maxLength": 90
+        },
+        "format": {
+          "type": "string",
+          "description": "Audio format or link type badge (e.g. MP3, OGG, RELEASE).",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "Direct public HTTP(S) stream URL or empty string for reference-only links.",
+          "maxLength": 2048
+        },
+        "linkUrl": {
+          "type": "string",
+          "description": "Official release or source page HTTP(S) URL or empty string.",
+          "maxLength": 2048
+        },
+        "source": {
+          "type": "string",
+          "description": "Source hostname or platform label.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "albumArtUrl": {
+          "type": "string",
+          "description": "External HTTP(S) album artwork URL or empty string.",
+          "maxLength": 2048
+        },
+        "duration": {
+          "type": "string",
+          "description": "Display duration or mode label (e.g. 3:20, Stream, Link).",
+          "maxLength": 32
+        },
+        "playable": {
+          "type": "boolean",
+          "description": "Whether the track has a direct streamable audio URL."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the release is publicly visible in the shared homepage catalogue."
+        },
+        "origin": {
+          "type": "string",
+          "description": "How the track entered the shared catalogue.",
+          "enum": [
+            "admin_extracted",
+            "csv",
+            "stream"
+          ]
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who published this release.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the release was published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the release was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "artist",
+        "genre",
+        "releaseYear",
+        "album",
+        "format",
+        "audioUrl",
+        "linkUrl",
+        "source",
+        "albumArtUrl",
+        "duration",
+        "playable",
+        "isPublic",
+        "origin",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": [
+        "uid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/catalogueTracks/{trackId}": {
+      "schema": {
+        "$ref": "#/entities/CatalogueTrack"
+      },
+      "description": "Shared music releases catalogue readable by all visitors and managed exclusively by verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Admin UID allowlist for managing the shared music catalogue."
+    }
+  }
+}

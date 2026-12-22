@@ -1,0 +1,8 @@
+{
+  "name": "Remix HeatsnoHit",
+  "description": "Neon Music player ,supporting live streams and offline , platform fo entertainment and interaction",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

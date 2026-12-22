@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>GlassKit Audio Player</title>
+    <meta name="description" content="Pastel and Neon Liquid-Glass audio player with 10-band equalizer, live waveform spectrum, and local library storage." />
+    <meta property="og:title" content="GlassKit Audio Player" />
+    <meta property="og:description" content="Pastel and Neon Liquid-Glass audio player with 10-band equalizer, live waveform spectrum, and local library storage." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Ignore Vite HMR WebSocket connection errors in preview/proxy environments per platform guidelines
+      window.addEventListener('unhandledrejection', (event) => {
+        const reason = event.reason;
+        if (
+          reason &&
+          (reason.message?.includes('WebSocket') ||
+            reason.stack?.includes('@vite/client') ||
+            String(reason).includes('WebSocket closed without opened'))
+        ) {
+          event.preventDefault();
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
